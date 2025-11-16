@@ -5,6 +5,7 @@ import DesignTemplatePreviewModal from '../components/DesignTemplatePreviewModal
 import OfferTypeSelector from '../components/OfferTypeSelector';
 import OfferPreview from '../components/OfferPreview';
 import DynamicForm from '../components/DynamicForm';
+import combineTemplates from '../utils/combineTemplates';
 
 const API_BASE_URL = 'http://localhost:8000';
 
@@ -22,7 +23,9 @@ const Generator = () => {
   // Form State
   const [placeholders, setPlaceholders] = useState([]);
   const [fieldValues, setFieldValues] = useState({});
-  const [generatedContent, setGeneratedContent] = useState('');
+  
+  // SINGLE SOURCE OF TRUTH: Final HTML used for BOTH preview AND PDF
+  const [finalHtml, setFinalHtml] = useState('');
 
   // UI State
   const [loading, setLoading] = useState(true);
@@ -32,13 +35,24 @@ const Generator = () => {
     fetchTemplatesAndOfferTypes();
   }, []);
 
+  // Regenerate HTML whenever design, content, or field values change
+  useEffect(() => {
+    if (selectedDesignTemplate && selectedOfferType) {
+      const html = combineTemplates(
+        selectedDesignTemplate, 
+        selectedOfferType.content,
+        fieldValues
+      );
+      setFinalHtml(html);
+    }
+  }, [selectedDesignTemplate, selectedOfferType, fieldValues]);
+
   const fetchTemplatesAndOfferTypes = async () => {
     try {
       // Fetch design templates
       const designResponse = await axios.get(`${API_BASE_URL}/templates/design`);
       setDesignTemplates(designResponse.data);
       
-      // Select first design template by default
       if (designResponse.data.length > 0) {
         setSelectedDesignTemplate(designResponse.data[0]);
       }
@@ -47,7 +61,6 @@ const Generator = () => {
       const offerResponse = await axios.get(`${API_BASE_URL}/templates/offertypes`);
       setOfferTypes(offerResponse.data);
       
-      // Select first offer type by default
       if (offerResponse.data.length > 0) {
         selectOfferType(offerResponse.data[0]);
       }
@@ -61,7 +74,6 @@ const Generator = () => {
 
   const selectOfferType = (offerType) => {
     setSelectedOfferType(offerType);
-    setGeneratedContent(offerType.content);
     setPlaceholders(offerType.placeholders);
     
     // Initialize field values
@@ -73,20 +85,11 @@ const Generator = () => {
   };
 
   const handleFieldChange = (placeholder, value) => {
-    const updatedValues = { ...fieldValues, [placeholder]: value };
-    setFieldValues(updatedValues);
-    generatePreview(updatedValues);
-  };
-
-  const generatePreview = (values) => {
-    let content = selectedOfferType.content;
-    Object.keys(values).forEach(placeholder => {
-      if (values[placeholder]) {
-        const regex = new RegExp(`\\[${placeholder}\\]`, 'g');
-        content = content.replace(regex, values[placeholder]);
-      }
-    });
-    setGeneratedContent(content);
+    setFieldValues(prev => ({
+      ...prev,
+      [placeholder]: value
+    }));
+    // HTML will auto-regenerate via useEffect
   };
 
   const handlePreviewTemplate = (template) => {
@@ -94,16 +97,19 @@ const Generator = () => {
     setPreviewModalOpen(true);
   };
 
+  const handleSelectDesignTemplate = (template) => {
+    setSelectedDesignTemplate(template);
+    // HTML will auto-regenerate via useEffect
+  };
+
   const handleDownloadPDF = async () => {
     setGenerating(true);
     try {
-      // Send content with design template ID
+      // Send the EXACT same HTML that's shown in preview
       const response = await axios.post(
-        `${API_BASE_URL}/offers/pdf`,
+        `${API_BASE_URL}/offers/pdf-direct`,
         {
-          html_content: generatedContent,
-          field_values: fieldValues,
-          design_template_id: selectedDesignTemplate.id,  // Pass design template ID
+          html: finalHtml,
           filename: `offer_letter_${selectedOfferType.id}_${selectedDesignTemplate.id}.pdf`
         },
         { responseType: 'blob' }
@@ -154,7 +160,7 @@ const Generator = () => {
         <DesignTemplateCarousel
           templates={designTemplates}
           selectedTemplate={selectedDesignTemplate}
-          onSelectTemplate={setSelectedDesignTemplate}
+          onSelectTemplate={handleSelectDesignTemplate}
           onPreviewTemplate={handlePreviewTemplate}
         />
 
@@ -171,9 +177,9 @@ const Generator = () => {
 
           {/* 3. PREVIEW + FORM (RIGHT) */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Preview */}
+            {/* Preview - Shows EXACT final HTML */}
             <OfferPreview
-              content={generatedContent}
+              finalHtml={finalHtml}
               designTemplate={selectedDesignTemplate}
               onDownloadPDF={handleDownloadPDF}
               generating={generating}
@@ -196,7 +202,7 @@ const Generator = () => {
         template={previewTemplate}
         isOpen={previewModalOpen}
         onClose={() => setPreviewModalOpen(false)}
-        onSelect={setSelectedDesignTemplate}
+        onSelect={handleSelectDesignTemplate}
       />
     </div>
   );

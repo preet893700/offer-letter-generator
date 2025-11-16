@@ -1,18 +1,33 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import combineTemplates from '../utils/combineTemplates';
 
 const DesignTemplatePreviewModal = ({ template, isOpen, onClose, onSelect }) => {
-  if (!isOpen || !template) return null;
+  // Generate preview HTML with sample data - BEFORE early return
+  const previewHtml = useMemo(() => {
+    if (!template) return '';
+    
+    const sampleContent = `Subject: Employment Offer | Sample Company
 
-  const getTemplateColor = (id) => {
-    const colors = {
-      'professional-blue': 'from-blue-500 to-blue-600',
-      'modern-gray': 'from-gray-700 to-gray-900',
-      'elegant-serif': 'from-stone-500 to-stone-600',
-      'minimalist-gold': 'from-yellow-500 to-yellow-600',
-      'classic-black': 'from-black to-gray-800'
+Dear John Doe,
+
+We at Sample Company are pleased to offer you the position of Senior Software Engineer in our Engineering department.
+
+Your starting date will be January 15, 2025. The starting salary is $120,000 per year paid on a monthly basis by direct deposit.
+
+Congratulations! We look forward to working with you.`;
+
+    const sampleFieldValues = {
+      'Company Name': 'Sample Company',
+      "Employee's First Name": 'John Doe',
+      "Hiring Manager's Name": 'Jane Smith',
+      'Title': 'HR Manager'
     };
-    return colors[id] || 'from-gray-400 to-gray-600';
-  };
+
+    return combineTemplates(template, sampleContent, sampleFieldValues);
+  }, [template]);
+
+  // Early return AFTER hooks
+  if (!isOpen || !template) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
@@ -35,47 +50,13 @@ const DesignTemplatePreviewModal = ({ template, isOpen, onClose, onSelect }) => 
 
         {/* Preview Content */}
         <div className="p-6 overflow-y-auto max-h-[calc(90vh-180px)]">
-          <div className="border-2 border-gray-200 rounded-lg overflow-hidden">
-            {/* Large Preview */}
-            <div className={`h-64 bg-gradient-to-br ${getTemplateColor(template.id)} flex items-center justify-center`}>
-              <div className="text-white text-center p-8">
-                <div className="text-6xl font-bold mb-4">Aa</div>
-                <div className="text-2xl font-semibold mb-2">HEKAOS</div>
-                <div className="text-sm opacity-90">Offer Letter Engine</div>
-              </div>
-            </div>
-
-            {/* Sample Content */}
-            <div className="bg-white p-8">
-              <div className="mb-4">
-                <div className="text-sm text-gray-500 mb-2">November 16, 2025</div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">
-                  Subject: Employment Offer | Sample Company
-                </h3>
-              </div>
-
-              <p className="text-gray-700 mb-4">Dear John Doe,</p>
-
-              <p className="text-gray-700 mb-4">
-                We at Sample Company are pleased to offer you the position of Senior Software Engineer 
-                in our Engineering department.
-              </p>
-
-              <p className="text-gray-700 mb-4">
-                Your starting date will be January 15, 2025. The starting salary is $120,000 per year 
-                paid on a monthly basis by direct deposit.
-              </p>
-
-              <p className="text-gray-700 mb-6">
-                Congratulations! We look forward to working with you.
-              </p>
-
-              <div className="border-t-2 pt-4 mt-6">
-                <p className="text-gray-700 mb-1">Sincerely,</p>
-                <p className="text-gray-900 font-semibold">Jane Smith</p>
-                <p className="text-gray-600">HR Manager</p>
-              </div>
-            </div>
+          <div className="border-2 border-gray-200 rounded-lg overflow-hidden bg-white">
+            {/* Render ACTUAL styled preview using iframe */}
+            <iframe
+              srcDoc={previewHtml}
+              className="w-full h-[500px] border-0"
+              title="Design Template Preview"
+            />
           </div>
         </div>
 

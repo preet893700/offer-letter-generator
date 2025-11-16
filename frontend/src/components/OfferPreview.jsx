@@ -1,52 +1,6 @@
 import React from 'react';
 
-const OfferPreview = ({ content, designTemplate, onDownloadPDF, generating }) => {
-  const renderContent = () => {
-    const parts = content.split(/(\[[^\]]+\])/g);
-    
-    return parts.map((part, index) => {
-      if (part.match(/\[[^\]]+\]/)) {
-        return (
-          <span key={index} className="text-blue-600 font-medium bg-blue-50 px-1 rounded">
-            {part}
-          </span>
-        );
-      }
-      return <span key={index}>{part}</span>;
-    });
-  };
-
-  const getPreviewStyle = () => {
-    if (!designTemplate) return {};
-    
-    const styles = {
-      'professional-blue': {
-        background: 'linear-gradient(to bottom, #eff6ff, #ffffff)',
-        borderColor: '#3b82f6'
-      },
-      'modern-gray': {
-        background: 'linear-gradient(to bottom, #f9fafb, #ffffff)',
-        borderColor: '#6b7280'
-      },
-      'elegant-serif': {
-        background: 'linear-gradient(to bottom, #fafaf9, #ffffff)',
-        borderColor: '#78716c'
-      },
-      'minimalist-gold': {
-        background: 'linear-gradient(to bottom, #fffbeb, #ffffff)',
-        borderColor: '#fbbf24'
-      },
-      'classic-black': {
-        background: '#ffffff',
-        borderColor: '#000000'
-      }
-    };
-    
-    return styles[designTemplate.id] || {};
-  };
-
-  const previewStyle = getPreviewStyle();
-
+const OfferPreview = ({ finalHtml, designTemplate, onDownloadPDF, generating }) => {
   return (
     <div className="bg-white rounded-xl shadow-md p-8">
       <div className="mb-6">
@@ -58,16 +12,15 @@ const OfferPreview = ({ content, designTemplate, onDownloadPDF, generating }) =>
             </span>
           )}
         </div>
-        <div 
-          className="rounded-lg p-6 min-h-96 border-2"
-          style={{
-            background: previewStyle.background || '#f9fafb',
-            borderColor: previewStyle.borderColor || '#e5e7eb'
-          }}
-        >
-          <pre className="whitespace-pre-wrap font-sans text-sm text-gray-800 leading-relaxed">
-            {renderContent()}
-          </pre>
+        
+        {/* CRITICAL: iframe renders EXACT HTML that will become PDF */}
+        <div className="border-2 border-gray-200 rounded-lg overflow-hidden bg-white">
+          <iframe
+            srcDoc={finalHtml}
+            className="w-full h-[600px] border-0"
+            title="Offer Letter Preview"
+            style={{ backgroundColor: 'white' }}
+          />
         </div>
       </div>
 
