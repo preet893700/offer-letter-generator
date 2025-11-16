@@ -1,13 +1,13 @@
 import React from 'react';
 
-const OfferPreview = ({ content, onDownloadPDF, generating }) => {
+const OfferPreview = ({ content, designTemplate, onDownloadPDF, generating }) => {
   const renderContent = () => {
     const parts = content.split(/(\[[^\]]+\])/g);
     
     return parts.map((part, index) => {
       if (part.match(/\[[^\]]+\]/)) {
         return (
-          <span key={index} className="text-blue-600 font-medium">
+          <span key={index} className="text-blue-600 font-medium bg-blue-50 px-1 rounded">
             {part}
           </span>
         );
@@ -16,11 +16,55 @@ const OfferPreview = ({ content, onDownloadPDF, generating }) => {
     });
   };
 
+  const getPreviewStyle = () => {
+    if (!designTemplate) return {};
+    
+    const styles = {
+      'professional-blue': {
+        background: 'linear-gradient(to bottom, #eff6ff, #ffffff)',
+        borderColor: '#3b82f6'
+      },
+      'modern-gray': {
+        background: 'linear-gradient(to bottom, #f9fafb, #ffffff)',
+        borderColor: '#6b7280'
+      },
+      'elegant-serif': {
+        background: 'linear-gradient(to bottom, #fafaf9, #ffffff)',
+        borderColor: '#78716c'
+      },
+      'minimalist-gold': {
+        background: 'linear-gradient(to bottom, #fffbeb, #ffffff)',
+        borderColor: '#fbbf24'
+      },
+      'classic-black': {
+        background: '#ffffff',
+        borderColor: '#000000'
+      }
+    };
+    
+    return styles[designTemplate.id] || {};
+  };
+
+  const previewStyle = getPreviewStyle();
+
   return (
     <div className="bg-white rounded-xl shadow-md p-8">
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Preview</h2>
-        <div className="bg-gray-50 rounded-lg p-6 min-h-96 border border-gray-200">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-gray-900">Preview</h2>
+          {designTemplate && (
+            <span className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+              Style: {designTemplate.name}
+            </span>
+          )}
+        </div>
+        <div 
+          className="rounded-lg p-6 min-h-96 border-2"
+          style={{
+            background: previewStyle.background || '#f9fafb',
+            borderColor: previewStyle.borderColor || '#e5e7eb'
+          }}
+        >
           <pre className="whitespace-pre-wrap font-sans text-sm text-gray-800 leading-relaxed">
             {renderContent()}
           </pre>
