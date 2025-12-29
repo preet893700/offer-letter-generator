@@ -5,117 +5,82 @@ import DesignTemplatePreviewModal from '../components/DesignTemplatePreviewModal
 import OfferTypeSelector from '../components/OfferTypeSelector';
 import OfferPreview from '../components/OfferPreview';
 import DynamicForm from '../components/DynamicForm';
-import combineTemplates from '../utils/combineTemplates';
+import composeOfferTemplate from '../utils/composeOfferTemplate';
+import designTemplates from '../config/designTemplates';
+import offerTemplates from '../config/offerTemplates';
 
 const API_BASE_URL = 'http://localhost:8000';
 
 const Generator = () => {
-  // Design Templates State
-  const [designTemplates, setDesignTemplates] = useState([]);
-  const [selectedDesignTemplate, setSelectedDesignTemplate] = useState(null);
-  const [previewModalOpen, setPreviewModalOpen] = useState(false);
-  const [previewTemplate, setPreviewTemplate] = useState(null);
-
-  // Offer Types State
-  const [offerTypes, setOfferTypes] = useState([]);
-  const [selectedOfferType, setSelectedOfferType] = useState(null);
-
-  // Form State
-  const [placeholders, setPlaceholders] = useState([]);
-  const [fieldValues, setFieldValues] = useState({});
+  // STATE: Design & Content Selection (SEPARATE)
+  const [selectedDesignTemplateId, setSelectedDesignTemplateId] = useState('professional-blue');
+  const [selectedOfferTemplateId, setSelectedOfferTemplateId] = useState('employment-offer');
   
-  // SINGLE SOURCE OF TRUTH: Final HTML used for BOTH preview AND PDF
-  const [finalHtml, setFinalHtml] = useState('');
-
-  // UI State
-  const [loading, setLoading] = useState(true);
+  // STATE: Form Data
+  const [formData, setFormData] = useState({});
+  
+  // STATE: UI
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [previewTemplateId, setPreviewTemplateId] = useState(null);
   const [generating, setGenerating] = useState(false);
 
+  // DERIVED STATE: Get selected templates from config
+  const selectedDesignTemplate = designTemplates.find(t => t.id === selectedDesignTemplateId);
+  const selectedOfferTemplate = offerTemplates.find(t => t.id === selectedOfferTemplateId);
+  
+  // DERIVED STATE: Final HTML (SINGLE SOURCE OF TRUTH)
+  const finalHtml = composeOfferTemplate({
+    designTemplate: selectedDesignTemplate,
+    offerTemplate: selectedOfferTemplate,
+    formData
+  });
+
+  // Initialize form data when offer template changes
   useEffect(() => {
-    fetchTemplatesAndOfferTypes();
-  }, []);
-
-  // Regenerate HTML whenever design, content, or field values change
-  useEffect(() => {
-    if (selectedDesignTemplate && selectedOfferType) {
-      const html = combineTemplates(
-        selectedDesignTemplate, 
-        selectedOfferType.content,
-        fieldValues
-      );
-      setFinalHtml(html);
+    if (selectedOfferTemplate) {
+      const initialData = {};
+      selectedOfferTemplate.placeholders.forEach(placeholder => {
+        initialData[placeholder] = '';
+      });
+      setFormData(initialData);
     }
-  }, [selectedDesignTemplate, selectedOfferType, fieldValues]);
+  }, [selectedOfferTemplateId]);
 
-  const fetchTemplatesAndOfferTypes = async () => {
-    try {
-      // Fetch design templates
-      const designResponse = await axios.get(`${API_BASE_URL}/templates/design`);
-      setDesignTemplates(designResponse.data);
-      
-      if (designResponse.data.length > 0) {
-        setSelectedDesignTemplate(designResponse.data[0]);
-      }
-
-      // Fetch offer types
-      const offerResponse = await axios.get(`${API_BASE_URL}/templates/offertypes`);
-      setOfferTypes(offerResponse.data);
-      
-      if (offerResponse.data.length > 0) {
-        selectOfferType(offerResponse.data[0]);
-      }
-
-      setLoading(false);
-    } catch (error) {
-      console.error('Error fetching templates:', error);
-      setLoading(false);
-    }
+  // HANDLERS
+  const handleDesignTemplateSelect = (templateId) => {
+    setSelectedDesignTemplateId(templateId);
   };
 
-  const selectOfferType = (offerType) => {
-    setSelectedOfferType(offerType);
-    setPlaceholders(offerType.placeholders);
-    
-    // Initialize field values
-    const initialValues = {};
-    offerType.placeholders.forEach(placeholder => {
-      initialValues[placeholder] = '';
-    });
-    setFieldValues(initialValues);
+  const handleOfferTemplateSelect = (templateId) => {
+    setSelectedOfferTemplateId(templateId);
   };
 
   const handleFieldChange = (placeholder, value) => {
-    setFieldValues(prev => ({
+    setFormData(prev => ({
       ...prev,
       [placeholder]: value
     }));
-    // HTML will auto-regenerate via useEffect
   };
 
-  const handlePreviewTemplate = (template) => {
-    setPreviewTemplate(template);
+  const handlePreviewTemplate = (templateId) => {
+    setPreviewTemplateId(templateId);
     setPreviewModalOpen(true);
-  };
-
-  const handleSelectDesignTemplate = (template) => {
-    setSelectedDesignTemplate(template);
-    // HTML will auto-regenerate via useEffect
   };
 
   const handleDownloadPDF = async () => {
     setGenerating(true);
     try {
-      // Send the EXACT same HTML that's shown in preview
+      // Send EXACT HTML to backend
       const response = await axios.post(
         `${API_BASE_URL}/offers/pdf-direct`,
         {
           html: finalHtml,
-          filename: `offer_letter_${selectedOfferType.id}_${selectedDesignTemplate.id}.pdf`
+          filename: `offer_letter_${selectedOfferTemplateId}_${selectedDesignTemplateId}.pdf`
         },
         { responseType: 'blob' }
       );
 
-      // Download the PDF
+      // Download
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
@@ -132,17 +97,6 @@ const Generator = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#D32F2F] mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading templates...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="bg-gray-50 min-h-screen py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -156,28 +110,28 @@ const Generator = () => {
           </p>
         </div>
 
-        {/* 1. DESIGN TEMPLATE CAROUSEL (TOP) */}
+        {/* 1. DESIGN TEMPLATE CAROUSEL */}
         <DesignTemplateCarousel
           templates={designTemplates}
-          selectedTemplate={selectedDesignTemplate}
-          onSelectTemplate={handleSelectDesignTemplate}
+          selectedTemplateId={selectedDesignTemplateId}
+          onSelectTemplate={handleDesignTemplateSelect}
           onPreviewTemplate={handlePreviewTemplate}
         />
 
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* 2. OFFER TYPE SELECTOR (LEFT) */}
+          {/* 2. OFFER TYPE SELECTOR */}
           <div className="lg:col-span-1">
             <OfferTypeSelector
-              offerTypes={offerTypes}
-              selectedOfferType={selectedOfferType}
-              onSelectOfferType={selectOfferType}
+              templates={offerTemplates}
+              selectedTemplateId={selectedOfferTemplateId}
+              onSelectTemplate={handleOfferTemplateSelect}
             />
           </div>
 
-          {/* 3. PREVIEW + FORM (RIGHT) */}
+          {/* 3. PREVIEW + FORM */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Preview - Shows EXACT final HTML */}
+            {/* Preview */}
             <OfferPreview
               finalHtml={finalHtml}
               designTemplate={selectedDesignTemplate}
@@ -186,10 +140,10 @@ const Generator = () => {
             />
 
             {/* Dynamic Form */}
-            {placeholders.length > 0 && (
+            {selectedOfferTemplate && (
               <DynamicForm
-                placeholders={placeholders}
-                fieldValues={fieldValues}
+                placeholders={selectedOfferTemplate.placeholders}
+                fieldValues={formData}
                 onFieldChange={handleFieldChange}
               />
             )}
@@ -199,10 +153,10 @@ const Generator = () => {
 
       {/* Design Preview Modal */}
       <DesignTemplatePreviewModal
-        template={previewTemplate}
+        template={designTemplates.find(t => t.id === previewTemplateId)}
         isOpen={previewModalOpen}
         onClose={() => setPreviewModalOpen(false)}
-        onSelect={handleSelectDesignTemplate}
+        onSelect={handleDesignTemplateSelect}
       />
     </div>
   );

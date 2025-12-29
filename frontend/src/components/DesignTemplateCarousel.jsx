@@ -2,14 +2,14 @@ import React, { useRef, useState, useEffect } from "react";
 
 const DesignTemplateCarousel = ({
   templates,
-  selectedTemplate,
+  selectedTemplateId,
   onSelectTemplate,
   onPreviewTemplate,
 }) => {
   const carouselRef = useRef(null);
   const [scrollIndex, setScrollIndex] = useState(0);
 
-  const CARD_WIDTH = 480 + 24; // card width + gap
+  const CARD_WIDTH = 480 + 24;
 
   const scroll = (direction) => {
     if (!carouselRef.current) return;
@@ -27,11 +27,9 @@ const DesignTemplateCarousel = ({
     });
   };
 
-  // Track scroll position manually to move indicator bubbles
   const handleManualScroll = () => {
     const el = carouselRef.current;
     if (!el) return;
-
     const index = Math.round(el.scrollLeft / CARD_WIDTH);
     setScrollIndex(index);
   };
@@ -39,25 +37,12 @@ const DesignTemplateCarousel = ({
   useEffect(() => {
     const el = carouselRef.current;
     if (!el) return;
-
     el.addEventListener("scroll", handleManualScroll);
     return () => el.removeEventListener("scroll", handleManualScroll);
   }, []);
 
-  const getTemplateColor = (id) => {
-    const colors = {
-      "professional-blue": "from-blue-500 to-blue-600",
-      "modern-gray": "from-gray-500 to-gray-700",
-      "elegant-serif": "from-amber-500 to-rose-400",
-      "minimalist-gold": "from-yellow-400 to-yellow-500",
-      "classic-black": "from-gray-900 to-gray-700",
-    };
-    return colors[id] || "from-slate-400 to-slate-600";
-  };
-
   return (
     <div className="relative py-4 mb-16">
-      {/* Section Header */}
       <h2 className="text-2xl font-bold text-gray-900 mb-1">
         Choose design style
       </h2>
@@ -65,15 +50,13 @@ const DesignTemplateCarousel = ({
         This style will be applied to the preview and PDF.
       </p>
 
-      {/* Carousel */}
       <div
         ref={carouselRef}
-        className="flex gap-6 overflow-x-auto scroll-smooth px-2 py-4 scrollbar-hide
-        snap-x snap-mandatory"
+        className="flex gap-6 overflow-x-auto scroll-smooth px-2 py-4 scrollbar-hide snap-x snap-mandatory"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {templates.map((template) => {
-          const isSelected = selectedTemplate?.id === template.id;
+          const isSelected = selectedTemplateId === template.id;
 
           return (
             <div
@@ -84,13 +67,9 @@ const DesignTemplateCarousel = ({
                 transition-all duration-200 overflow-hidden snap-center
                 ${isSelected ? "border-[#D32F2F]" : "border-gray-200"}`}
             >
-              {/* Split layout: Left color block, Right info */}
               <div className="flex h-full w-full">
-                {/* Left gradient half */}
                 <div
-                  className={`w-1/2 h-full bg-gradient-to-br ${getTemplateColor(
-                    template.id
-                  )} flex items-center justify-center`}
+                  className={`w-1/2 h-full bg-gradient-to-br ${template.preview.gradient} flex items-center justify-center`}
                 >
                   <div className="text-white text-center px-4">
                     <div className="text-4xl font-bold mb-1">Aa</div>
@@ -100,21 +79,19 @@ const DesignTemplateCarousel = ({
                   </div>
                 </div>
 
-                {/* Right panel */}
                 <div className="w-1/2 flex flex-col justify-between p-4">
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-1">
                       {template.name}
                     </h3>
                     <p className="text-xs text-gray-600 leading-relaxed">
-                      {template.description ||
-                        "Elegant visual styling for your offer letter."}
+                      {template.description}
                     </p>
                   </div>
 
                   <div className="flex gap-2 mt-3">
                     <button
-                      onClick={() => onPreviewTemplate(template)}
+                      onClick={() => onPreviewTemplate(template.id)}
                       className="flex-1 px-3 py-2 bg-gray-100 text-gray-700 rounded-md 
                       hover:bg-gray-200 text-xs font-medium transition"
                     >
@@ -122,7 +99,7 @@ const DesignTemplateCarousel = ({
                     </button>
 
                     <button
-                      onClick={() => onSelectTemplate(template)}
+                      onClick={() => onSelectTemplate(template.id)}
                       className={`flex-1 px-3 py-2 rounded-md text-xs font-semibold transition
                       ${
                         isSelected
@@ -140,54 +117,29 @@ const DesignTemplateCarousel = ({
         })}
       </div>
 
-      {/* Bottom slider controls */}
       <div className="flex flex-col items-center mt-6 gap-3">
-        {/* Navigation buttons */}
         <div className="flex items-center gap-4">
           <button
             onClick={() => scroll("left")}
             className="h-9 w-9 flex items-center justify-center rounded-full 
-            bg-white border border-gray-300 shadow-sm hover:shadow-md
-            hover:bg-gray-50 transition"
+            bg-white border border-gray-300 shadow-sm hover:shadow-md hover:bg-gray-50 transition"
           >
-            <svg
-              className="w-4 h-4 text-gray-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
+            <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
 
           <button
             onClick={() => scroll("right")}
             className="h-9 w-9 flex items-center justify-center rounded-full 
-            bg-white border border-gray-300 shadow-sm hover:shadow-md
-            hover:bg-gray-50 transition"
+            bg-white border border-gray-300 shadow-sm hover:shadow-md hover:bg-gray-50 transition"
           >
-            <svg
-              className="w-4 h-4 text-gray-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
+            <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
           </button>
         </div>
 
-        {/* Page indicators */}
         <div className="flex gap-2">
           {templates.map((_, i) => (
             <div
