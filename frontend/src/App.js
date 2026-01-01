@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import Chatbot from './components/chatbot/Chatbot';
 import Home from './pages/Home';
 import Generator from './pages/Generator';
 
@@ -17,6 +18,9 @@ function App() {
           </Routes>
         </main>
         <Footer />
+        
+        {/* Global Chatbot Widget - Available on all pages */}
+        <Chatbot />
       </div>
     </Router>
   );
